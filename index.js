@@ -429,18 +429,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
                 return days + 1;
             },
-            timeUntilNextGame() {
-                const n = this.currentTime;
-                const nextMidnight = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
-                let seconds = Math.max(0, Math.floor((nextMidnight - n) / 1000));
-                const hours = Math.floor(seconds / 3600);
-                seconds %= 3600;
-                const minutes = Math.floor(seconds / 60);
-                seconds %= 60;
-                return [hours, minutes, seconds]
-                    .map((part) => leftPad(String(part), 2))
-                    .join(':');
-            },
             puzzleAvailable() {
                 const date = this.playDate || this.currentTime;
                 const candidate = getWord(date);
@@ -464,10 +452,36 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         mounted() {
             this.reset({ stealFocus: true });
+            // The root only needs to know when the day changes (puzzle number,
+            // availability). Updating it every second re-rendered the whole
+            // board, which made Firefox on Android visibly flicker the lists.
             setInterval(() => {
+                const n = now();
+                if (!datesMatch(n, this.currentTime)) this.currentTime = n;
+            }, 1000);
+        },
+    });
+
+    // The per-second countdown lives in its own component so its ticks only
+    // re-render this one span, not the game board.
+    app.component('countdown', {
+        data() {
+            return { currentTime: now(), timer: null };
+        },
+        computed: {
+            timeUntilNextGame() {
+                return getTimeUntilNextGame(this.currentTime);
+            },
+        },
+        mounted() {
+            this.timer = setInterval(() => {
                 this.currentTime = now();
             }, 1000);
         },
+        unmounted() {
+            clearInterval(this.timer);
+        },
+        template: '<span class="nextgame">{{ timeUntilNextGame }} left</span>',
     });
 
     app.directive('focus', {
@@ -671,6 +685,9 @@ function getInvalidReason(guess) {
     if (!guess) {
         return "Guesses can't be empty";
     }
+    if (!isDictionaryLoaded()) {
+        return 'Still loading the word list. Try again in a moment.';
+    }
     if (!isAValidWord(guess)) {
         return 'Guesses must be Scrabble-acceptable English words';
     }
@@ -678,6 +695,24 @@ function getInvalidReason(guess) {
         return "You've already guessed that word";
     }
     return '';
+}
+
+// dictionary.js is ~4 MB and loads asynchronously so it doesn't hold up the
+// first render; until it arrives we can't validate guesses.
+function isDictionaryLoaded() {
+    return typeof validWordTrie !== 'undefined';
+}
+
+function getTimeUntilNextGame(n) {
+    const nextMidnight = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+    let seconds = Math.max(0, Math.floor((nextMidnight - n) / 1000));
+    const hours = Math.floor(seconds / 3600);
+    seconds %= 3600;
+    const minutes = Math.floor(seconds / 60);
+    seconds %= 60;
+    return [hours, minutes, seconds]
+        .map((part) => leftPad(String(part), 2))
+        .join(':');
 }
 
 function isAValidWord(guess) {

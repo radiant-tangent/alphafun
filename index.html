@@ -9,15 +9,15 @@
     content="Guess the word of the day. Each guess reveals where the word sits alphabetically."
   />
   <link rel="stylesheet" href="assets/styles.css" />
+  <!-- Inline so the raw {{ }} template is hidden even before styles.css loads. -->
+  <style>[v-cloak] { display: none; }</style>
 </head>
 <body>
-  <div id="container">
+  <div id="container" v-cloak>
     <a href="./" class="title">alphafun</a>
     <span class="puzzleno"
       >puzzle #{{ puzzleNumber }} •
-      <span id="nextgame"
-        ><span class="nextgame">{{ timeUntilNextGame }} left</span></span
-      ></span
+      <span id="nextgame"><countdown></countdown></span></span
     >
 
     <div class="instructions">
@@ -114,7 +114,8 @@
   </div>
   <br />
   <script src="assets/vue.global.prod.js"></script>
-  <script src="dictionary.js"></script>
   <script src="index.js"></script>
+  <!-- Large; only needed to validate guesses, so don't block rendering on it. -->
+  <script src="dictionary.js" async></script>
 </body>
 </html>
