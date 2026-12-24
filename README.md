@@ -41,5 +41,7 @@ Both suites run in CI on every push and pull request (`.github/workflows/test.ym
 | `index.html` | Markup and Vue template |
 | `index.js` | Game logic, Vue bootstrap, and the daily answer list |
 | `dictionary.js` | Trie of ~267k valid guess words |
-| `assets/` | Styles and the vendored Vue 3 build |
+| `assets/` | Styles, the vendored Vue 3 build, and app icons |
+| `manifest.webmanifest` | Web app manifest (makes the site installable) |
+| `sw.js` | Service worker: offline support and on-device dictionary caching |
 | `test/` | Unit tests, E2E tests, and a zero-dependency static server |

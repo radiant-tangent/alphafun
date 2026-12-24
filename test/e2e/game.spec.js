@@ -108,3 +108,39 @@ test('a date with no puzzle shows a message and disables guessing', async ({ pag
   await expect(page.locator('.no-puzzle')).toContainText(/No puzzle available/);
   await expect(page.locator('#new-guess')).toHaveCount(0);
 });
+
+test('the web app manifest is linked, valid, and its icons load', async ({ page, request }) => {
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const res = await request.get('/' + href);
+  expect(res.ok()).toBe(true);
+  const manifest = await res.json();
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.start_url).toBe('./');
+  const sizes = manifest.icons.map((i) => i.sizes);
+  expect(sizes).toContain('192x192');
+  expect(sizes).toContain('512x512');
+  expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
+  for (const icon of manifest.icons) {
+    const iconRes = await request.get('/' + icon.src);
+    expect(iconRes.ok(), icon.src).toBe(true);
+    expect(iconRes.headers()['content-type']).toBe('image/png');
+  }
+});
+
+test('after the service worker installs, the game loads and validates guesses offline', async ({ page, context }) => {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    }
+  });
+
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(page.locator('.title')).toBeVisible();
+  await page.locator('#new-guess').fill('apple');
+  await page.locator('#submit-guess').click();
+  await expect(page.locator('.error')).toHaveCount(0);
+  await expect(page.locator('.guesslist li', { hasText: 'apple' })).toBeVisible();
+});
